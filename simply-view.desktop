@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Simply View
+GenericName=Image and Video Viewer
+Comment=Browse images and videos in the same folder
+Exec=simply-view %f
+Icon=multimedia-video-player
+Terminal=false
+NoDisplay=true
+Categories=AudioVideo;Video;
+MimeType=image/jpeg;image/png;image/apng;image/gif;image/webp;image/avif;image/bmp;video/mp4;video/x-m4v;video/quicktime;video/webm;video/matroska;video/x-matroska;video/vnd.avi;video/x-msvideo;
