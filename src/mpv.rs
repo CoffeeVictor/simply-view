@@ -133,6 +133,13 @@ impl Player {
             player.option("vo", "null")?;
             player.option("ao", "null")?;
         } else {
+            // NVIDIA's Vulkan driver can register the same Wayland color surface
+            // twice when mpv recreates its swapchain (mpv-player/mpv#18868).
+            if std::env::var_os("WAYLAND_DISPLAY").is_some()
+                && Path::new("/proc/driver/nvidia/version").exists()
+            {
+                player.option("gpu-api", "opengl")?;
+            }
             player.option("force-window", "immediate")?;
         }
         check(unsafe { mpv_initialize(handle) })?;

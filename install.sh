@@ -7,8 +7,14 @@ applications="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 
 cargo build --locked --release
 install -Dm755 "${CARGO_TARGET_DIR:-target}/release/simply-view" "$binary"
+# xdg-mime treats quotes around a simple executable path as literal characters.
+# Keep desktop-entry quoting for paths that need it, e.g. a home with spaces.
+case "$binary" in
+    *[!a-zA-Z0-9_./-]*) executable="\"$binary\"" ;;
+    *) executable="$binary" ;;
+esac
 desktop-file-install --dir="$applications" --rebuild-mime-info-cache \
-    --set-key=Exec --set-value="\"$binary\" %f" simply-view.desktop
+    --set-key=Exec --set-value="$executable %f" simply-view.desktop
 printf 'Installed %s and registered Simply View in Open With.\n' "$binary"
 
 if [ "${1:-}" = "--default" ]; then
