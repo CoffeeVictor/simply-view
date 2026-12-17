@@ -296,22 +296,7 @@ fn progress_tracks_pause_seek_toggle_and_file_changes() -> Result<()> {
     let clip = root.join("demo.mp4");
     let image = root.join("photo.png");
     fixture(&image, false)?;
-    let result = Command::new("ffmpeg")
-        .args([
-            "-loglevel",
-            "error",
-            "-f",
-            "lavfi",
-            "-i",
-            "testsrc2=size=96x64:rate=5",
-            "-t",
-            "147",
-            "-c:v",
-            "mpeg4",
-        ])
-        .arg(&clip)
-        .status()?;
-    assert!(result.success());
+    long_video(&clip)?;
     let mut v = Viewer::open(Player::new(true)?, &clip, store(root, ""))?;
     v.until(|v| v.visible && v.progress.next_update.is_some())?;
     v.press("SPACE")?;
@@ -338,5 +323,66 @@ fn progress_tracks_pause_seek_toggle_and_file_changes() -> Result<()> {
     v.press("a")?;
     v.until(|v| v.progress.overlay().is_some())?;
     assert!(v.progress.overlay().unwrap().contains("0:00"));
+    Ok(())
+}
+
+fn long_video(clip: &Path) -> Result<()> {
+    let result = Command::new("ffmpeg")
+        .args([
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=size=640x360:rate=5",
+            "-t",
+            "147",
+            "-c:v",
+            "mpeg4",
+        ])
+        .arg(clip)
+        .status()?;
+    assert!(result.success());
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires a desktop or SDL_VIDEODRIVER=offscreen"]
+fn windowed_click_to_seek() -> Result<()> {
+    let dir = tempdir()?;
+    let root = dir.path();
+    let clip = root.join("demo.mp4");
+    long_video(&clip)?;
+    let mut v = Viewer::open(Player::new(false)?, &clip, store(root, ""))?;
+    v.until(|v| v.visible && v.progress.next_update.is_some())?;
+    v.press("SPACE")?;
+    v.until(|v| v.progress.next_update.is_none())?;
+    let w = v.player.number(c"osd-width").unwrap();
+    let h = v.player.number(c"osd-height").unwrap();
+    let (middle, y) = v.progress.track_point(0.5, w, h);
+    let (end, _) = v.progress.track_point(1.0, w, h);
+    v.player.command(&["mouse", &middle, &y, "0"])?;
+    v.until(|v| v.progress.overlay().is_some_and(|s| s.contains("1:13")))?;
+    let paused_at = v.player.number(c"time-pos").unwrap();
+    assert!((paused_at - 73.5).abs() < 0.6);
+    assert_eq!(v.player.property(c"pause"), "yes");
+
+    // Process a click with the overlay hidden, then use the next key as a barrier.
+    v.press("g")?;
+    v.player.command(&["mouse", &end, &y, "0"])?;
+    v.press("g")?;
+    assert_eq!(v.player.number(c"time-pos"), Some(paused_at));
+    v.player.command(&["mouse", &end, &y, "0"])?;
+    v.until(|v| v.player.number(c"time-pos").is_some_and(|t| t > 146.0))?;
+    assert_eq!(v.player.property(c"pause"), "yes");
+
+    v.press("SPACE")?;
+    v.player.command(&["mouse", &middle, &y, "0"])?;
+    v.until(|v| {
+        v.player
+            .number(c"time-pos")
+            .is_some_and(|t| (t - 73.5).abs() < 1.0)
+    })?;
+    assert_eq!(v.player.property(c"pause"), "no");
     Ok(())
 }

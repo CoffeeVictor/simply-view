@@ -64,6 +64,7 @@ fn check(code: c_int) -> Result<()> {
 #[derive(Debug, PartialEq)]
 pub enum Event {
     Key(String),
+    Click(f64, f64),
     Visible(i64),
     End(i64),
     Failed(i64),
@@ -96,6 +97,7 @@ t script-message t
 v script-message decoder
 i script-message info
 g script-message progress
+MBTN_LEFT script-message seek-click ${mouse-pos/x} ${mouse-pos/y}
 SPACE script-message pause
 LEFT repeatable script-message back
 RIGHT repeatable script-message forward
@@ -275,10 +277,18 @@ impl Player {
                 16 => {
                     // CLIENT_MESSAGE
                     let msg = &*event.data.cast::<Message>();
-                    if msg.count == 1 {
-                        Event::Key(CStr::from_ptr(*msg.args).to_string_lossy().into_owned())
-                    } else {
-                        Event::Other
+                    let arg = |i| CStr::from_ptr(*msg.args.add(i));
+                    match msg.count {
+                        1 => Event::Key(arg(0).to_string_lossy().into_owned()),
+                        3 if arg(0) == c"seek-click" => {
+                            // Capture both coordinates in the binding before the pointer moves.
+                            let coordinate = |i| arg(i).to_str().ok()?.parse::<f64>().ok();
+                            match (coordinate(1), coordinate(2)) {
+                                (Some(x), Some(y)) => Event::Click(x, y),
+                                _ => Event::Other,
+                            }
+                        }
+                        _ => Event::Other,
                     }
                 }
                 21 => Event::Visible(self.playing), // PLAYBACK_RESTART

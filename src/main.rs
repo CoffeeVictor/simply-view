@@ -25,6 +25,7 @@ i           Show active decoder and video output
 g           Toggle video progress bar and time
 Space       Pause / resume video
 Left/Right  Seek 5 seconds
+Left click  Jump to a point on the video progress bar
 f           Toggle fullscreen
 Esc         Quit";
 
@@ -176,15 +177,7 @@ impl Viewer {
             }
             "back" | "forward" if !self.image() && self.visible => {
                 let offset = if key == "back" { "-5" } else { "5" };
-                // Some streams are not seekable.
-                if self
-                    .player
-                    .command(&["seek", offset, "relative+exact"])
-                    .is_err()
-                {
-                    self.player.show("Cannot seek in this video")?;
-                }
-                return Ok(());
+                return self.seek(offset, "relative+exact");
             }
             _ => return Ok(()),
         };
@@ -196,6 +189,13 @@ impl Viewer {
             self.player.show("Could not save settings")?;
         } else {
             self.player.show(&message)?;
+        }
+        Ok(())
+    }
+
+    fn seek(&self, seconds: &str, mode: &str) -> Result<()> {
+        if self.player.command(&["seek", seconds, mode]).is_err() {
+            self.player.show("Cannot seek in this video")?;
         }
         Ok(())
     }
@@ -222,6 +222,11 @@ impl Viewer {
         match event {
             Event::Quit => return Ok(false),
             Event::Key(key) => self.key(&key)?,
+            Event::Click(x, y) => {
+                if let Some(target) = self.progress.seek_target(&self.player, x, y) {
+                    self.seek(&target.to_string(), "absolute+exact")?;
+                }
+            }
             Event::Visible(id) if id == self.entry => {
                 if !self.visible {
                     self.visible = true;

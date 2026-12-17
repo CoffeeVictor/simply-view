@@ -33,6 +33,7 @@ Both install the binary in `~/.local/bin` and the desktop entry under `$XDG_DATA
 | **v** | Switch between automatic and software decoding during a video |
 | **i** | Show the active video decoder, codec, output and dropped frame count |
 | **g** | Show or hide the video progress bar and elapsed / total time |
+| **Left click on the progress bar** | Jump to that point in the video, keeping playback paused if already paused |
 | **Space** | Pause or resume video |
 | **←** / **→** | Seek back or forward five seconds |
 | **f** | Toggle fullscreen |
@@ -64,7 +65,7 @@ Settings live in `$XDG_CONFIG_HOME/simply-view/settings.json` (normally `~/.conf
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test
-cargo test windowed_slideshow -- --ignored
+cargo test windowed_ -- --ignored --test-threads=1
 ```
 
-The last test opens a window for about six seconds. On systems with an offscreen SDL renderer, prefix that command with `SDL_VIDEODRIVER=offscreen` to run without a desktop.
+The last command opens windows to test click-to-seek and slideshow playback. On systems with an offscreen SDL renderer, prefix that command with `SDL_VIDEODRIVER=offscreen` to run without a desktop.
